@@ -1,0 +1,7 @@
+# Files created each time the tool runs
+results.json
+results.html
+history.json
+rentals_*.csv
+__pycache__/
+sample_results.html

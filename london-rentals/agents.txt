@@ -1,0 +1,13 @@
+# Letting agents' "to rent" pages, one web address per line.
+# {area} is replaced with the area you type (e.g. "camden", "sw3", "notting-hill").
+# For "all of London" it becomes "london".
+# Lines starting with # are ignored. Put a # in front of a line to switch it off.
+
+https://www.foxtons.co.uk/properties-to-rent/{area}?order_by=newest
+https://www.dexters.co.uk/property-lettings/properties-to-rent-in-{area}
+https://www.benhams.com/properties-to-rent/{area}/
+
+# These agents blocked automated requests when this tool was built (HTTP 403).
+# Remove the # to try them anyway; the tool will just warn if they still refuse.
+# https://www.chestertons.co.uk/properties/lettings/{area}
+# https://www.hamptons.co.uk/properties/lettings/{area}

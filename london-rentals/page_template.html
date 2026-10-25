@@ -1,0 +1,219 @@
+<!doctype html>
+<!--
+  Template for results.html. rentals.py copies this file and puts the
+  listings where it says /*DATA*/null near the bottom. You can change the
+  look by editing the <style> section below.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>London Rentals</title>
+<style>
+  :root {
+    --bg: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --line: #e3e3e6;
+    --head: #f5f5f7; --link: #0b57d0; --new-bg: #e6f4ea; --new-text: #146c2e;
+    --warn-bg: #fff4e5; --warn-text: #7a4b00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161618; --text: #ececee; --muted: #a0a0a6; --line: #2e2e33;
+      --head: #202024; --link: #8ab4f8; --new-bg: #1e3a27; --new-text: #8fd6a4;
+      --warn-bg: #3a2c12; --warn-text: #f3c77a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .summary { color: var(--muted); margin: 0 0 12px; }
+  .warn { background: var(--warn-bg); color: var(--warn-text); padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
+  .warn ul { margin: 4px 0 0; padding-left: 20px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: end; }
+  .filters label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 2px; }
+  .filters label.check { flex-direction: row; align-items: center; gap: 6px; font-size: 14px; color: var(--text); padding-bottom: 8px; }
+  input, select {
+    font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
+  }
+  #q { min-width: 200px; }
+  .price-input { width: 100px; }
+  .count { color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--head); font-size: 13px; font-weight: 600; }
+  td.num { white-space: nowrap; }
+  a { color: var(--link); }
+  .new { display: inline-block; background: var(--new-bg); color: var(--new-text); font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 10px; margin-left: 4px; }
+  .empty { padding: 24px; text-align: center; color: var(--muted); }
+
+  /* On a phone, show each listing as a small card instead of a wide table row. */
+  @media (max-width: 700px) {
+    thead { display: none; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tr { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; padding: 6px 4px; }
+    td { border: none; padding: 3px 8px; }
+    td::before { content: attr(data-label) ": "; color: var(--muted); font-size: 13px; }
+    td.addr::before, td.linkcell::before { content: ""; }
+    td.addr { font-weight: 600; }
+    #q { min-width: 0; width: 100%; }
+    .filters label.grow { flex: 1 1 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>London rentals</h1>
+  <p class="summary" id="summary"></p>
+  <div id="problems"></div>
+
+  <div class="filters">
+    <label class="grow">Search<input id="q" type="search" placeholder="Address, type, source…"></label>
+    <label>Source<select id="source"><option value="">All sources</option></select></label>
+    <label>Bedrooms
+      <select id="beds">
+        <option value="">Any</option>
+        <option value="0">Studio</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4+</option>
+      </select>
+    </label>
+    <label>Min £ pcm<input id="minp" class="price-input" type="number" min="0" step="50" inputmode="numeric"></label>
+    <label>Max £ pcm<input id="maxp" class="price-input" type="number" min="0" step="50" inputmode="numeric"></label>
+    <label class="check"><input id="newonly" type="checkbox"> New only</label>
+  </div>
+
+  <div class="count" id="count"></div>
+  <table>
+    <thead>
+      <tr><th>Date listed</th><th>Source</th><th>Price</th><th>Address</th><th>Beds</th><th>Type</th><th>Link</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+
+<script>
+// The listings are placed here by rentals.py.
+var DATA = /*DATA*/null;
+
+(function () {
+  var listings = (DATA && DATA.listings) || [];
+  var summary = (DATA && DATA.summary) || {};
+  function $(id) { return document.getElementById(id); }
+
+  // Top line: area, price range, time window, run time, number of listings.
+  $("summary").textContent =
+    "Area: " + (summary.area || "?") +
+    " · Price: " + (summary.price_range || "any") +
+    " · Listed in the last " + summary.days + " days (since " + formatDate(summary.since) + ")" +
+    " · Run: " + (summary.run_time || "?") +
+    " · " + listings.length + " listings";
+
+  // Show any sources that failed.
+  if (summary.problems && summary.problems.length) {
+    var box = document.createElement("div");
+    box.className = "warn";
+    box.appendChild(document.createTextNode("Some sources had problems:"));
+    var ul = document.createElement("ul");
+    summary.problems.forEach(function (p) {
+      var li = document.createElement("li"); li.textContent = p; ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    $("problems").appendChild(box);
+  }
+
+  // Fill the "Source" dropdown with the sources in the data.
+  var sources = [];
+  listings.forEach(function (x) { if (sources.indexOf(x.source) < 0) sources.push(x.source); });
+  sources.sort().forEach(function (s) {
+    var o = document.createElement("option"); o.value = s; o.textContent = s; $("source").appendChild(o);
+  });
+
+  function formatDate(iso) {
+    if (!iso) return "—";
+    var p = iso.split("-");
+    var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return parseInt(p[2], 10) + " " + months[parseInt(p[1], 10) - 1] + " " + p[0];
+  }
+  function formatPrice(n) {
+    return (n === null || n === undefined) ? "—" : "£" + Number(n).toLocaleString("en-GB") + " pcm";
+  }
+  function cell(row, label, text, cls) {
+    var td = document.createElement("td");
+    td.setAttribute("data-label", label);
+    if (cls) td.className = cls;
+    if (text !== undefined) td.textContent = text;
+    row.appendChild(td);
+    return td;
+  }
+
+  function draw() {
+    var q = $("q").value.trim().toLowerCase();
+    var src = $("source").value;
+    var beds = $("beds").value;
+    var minp = $("minp").value === "" ? null : Number($("minp").value);
+    var maxp = $("maxp").value === "" ? null : Number($("maxp").value);
+    var newOnly = $("newonly").checked;
+
+    var shown = listings.filter(function (x) {
+      if (src && x.source !== src) return false;
+      if (beds !== "") {
+        var b = Number(beds);
+        if (x.bedrooms === null || x.bedrooms === undefined) return false;
+        if (b === 4 ? x.bedrooms < 4 : x.bedrooms !== b) return false;
+      }
+      if (minp !== null && (x.price_pcm === null || x.price_pcm < minp)) return false;
+      if (maxp !== null && (x.price_pcm === null || x.price_pcm > maxp)) return false;
+      if (newOnly && !x.is_new) return false;
+      if (q) {
+        var hay = [x.address, x.source, x.property_type, x.date_listed, x.price_pcm].join(" ").toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+
+    var tbody = $("rows");
+    tbody.innerHTML = "";
+    shown.forEach(function (x) {
+      var tr = document.createElement("tr");
+      var d = cell(tr, "Date", formatDate(x.date_listed), "num");
+      if (x.is_new) {
+        var tag = document.createElement("span"); tag.className = "new"; tag.textContent = "New";
+        d.appendChild(tag);
+      }
+      cell(tr, "Source", x.source);
+      cell(tr, "Price", formatPrice(x.price_pcm), "num");
+      cell(tr, "Address", x.address || "—", "addr");
+      cell(tr, "Beds", x.bedrooms === 0 ? "Studio" : (x.bedrooms === null || x.bedrooms === undefined ? "—" : String(x.bedrooms)));
+      cell(tr, "Type", x.property_type || "—");
+      var linkCell = cell(tr, "Link", undefined, "linkcell");
+      if (/^https?:\/\//i.test(x.url || "")) {
+        var a = document.createElement("a");
+        a.href = x.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "View listing";
+        linkCell.appendChild(a);
+      }
+      tbody.appendChild(tr);
+    });
+    if (!shown.length) {
+      var tr = document.createElement("tr");
+      var td = document.createElement("td"); td.colSpan = 7; td.className = "empty";
+      td.textContent = "No listings match these filters.";
+      tr.appendChild(td); tbody.appendChild(tr);
+    }
+    $("count").textContent = "Showing " + shown.length + " of " + listings.length;
+  }
+
+  ["q", "source", "beds", "minp", "maxp", "newonly"].forEach(function (id) {
+    $(id).addEventListener("input", draw);
+    $(id).addEventListener("change", draw);
+  });
+  draw();
+})();
+</script>
+</body>
+</html>
